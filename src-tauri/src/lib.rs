@@ -1,5 +1,6 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-pub mod error;
+mod db;
+mod error;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
