@@ -7,16 +7,41 @@ mod models;
 mod state;
 mod utils;
 
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
+use specta_typescript::Typescript;
+use state::AppState;
+use std::sync::Mutex;
+use tauri::Manager;
+use tauri_specta::{Builder, collect_commands};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let builder = Builder::<tauri::Wry>::new().commands(collect_commands![
+        // Categorías y Campos de Formulario
+        commands::categoria::obtener_categorias,
+        commands::categoria::obtener_categoria_por_id,
+        commands::categoria::obtener_campos_por_categoria,
+        commands::categoria::crear_categoria_con_formulario,
+        commands::categoria::actualizar_categoria_con_formulario,
+        commands::categoria::eliminar_categoria,
+    ]);
+
+    #[cfg(debug_assertions)]
+    builder
+        .export(Typescript::default(), "../src/bindings.ts")
+        .expect("Error al exportar bindings de TypeScript");
+
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let db_conn = db::init_db(app.handle());
+
+            app.manage(AppState {
+                db: Mutex::new(db_conn),
+            });
+
+            Ok(())
+        })
+        .invoke_handler(builder.invoke_handler())
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
