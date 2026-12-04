@@ -1,8 +1,10 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 mod db;
+mod domain;
 mod error;
 mod models;
 mod state;
+mod utils;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
