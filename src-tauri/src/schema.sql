@@ -82,8 +82,8 @@ CREATE TABLE IF NOT EXISTS "Registros" (
 	"id" INTEGER NOT NULL,
 	"categoria_id" INTEGER NOT NULL,
 	"json_values" TEXT NOT NULL CHECK(json_valid(json_values)),
-	"fecha_hora_creacion" TEXT NOT NULL,
-	"fecha_hora_actualizacion" TEXT NOT NULL,
+	"fecha_hora_creacion" TEXT,
+	"fecha_hora_actualizacion" TEXT,
 	PRIMARY KEY("id"),
 	FOREIGN KEY ("categoria_id") REFERENCES "Categorias"("id")
 	ON UPDATE NO ACTION ON DELETE RESTRICT
