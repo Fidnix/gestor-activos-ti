@@ -1,19 +1,38 @@
 <script setup lang="ts">
+import { Categoria } from "@/bindings";
 import { ref } from "vue";
 import { useRoute } from "vue-router";
 
-interface CategoriaItem {
-  id: number;
-  nombre: string;
-  tipo: "P" | "C";
-}
-
 // Datos estáticos de prueba (luego vendrán de `commands.obtenerCategorias()`)
-const categorias = ref<CategoriaItem[]>([
-  { id: 1, nombre: "Computadoras", tipo: "C" },
-  { id: 2, nombre: "Mouses", tipo: "C" },
-  { id: 3, nombre: "Trabajadores", tipo: "P" },
-  { id: 4, nombre: "Directivos", tipo: "P" },
+const categorias = ref<Categoria[]>([
+  {
+    id: 1,
+    icono: "laptop",
+    nombre: "Computadoras",
+    tipo: "C",
+    registrar_fechas: false,
+  },
+  {
+    id: 2,
+    icono: "mouse",
+    nombre: "Mouses",
+    tipo: "C",
+    registrar_fechas: false,
+  },
+  {
+    id: 3,
+    icono: "people",
+    nombre: "Trabajadores",
+    tipo: "P",
+    registrar_fechas: false,
+  },
+  {
+    id: 4,
+    icono: "people",
+    nombre: "Directivos",
+    tipo: "P",
+    registrar_fechas: false,
+  },
 ]);
 
 const categoriasOpen = ref(true);
