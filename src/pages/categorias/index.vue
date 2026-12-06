@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { Categoria } from "@/bindings.ts";
 import BoolChip from "@/components/BoolChip.vue";
-import CategoryIcon from "@/components/CategoryIcon.vue";
+import DynamicIcon from "@/components/DynamicIcon.vue";
 import TipoCategoriaChip from "@/components/TipoCategoriaChip.vue";
 import { useTiempoRelativo } from "@/composables/useTiempoRelativo";
 import { useCategorias } from "@/features/categoria/useCategoria";
 import {
   Copy,
   Eye,
+  LoaderCircle,
   Pencil,
   Plus,
   RefreshCw,
   Trash2,
-  LoaderCircle,
 } from "@lucide/vue";
 import { Button, ContextMenu, useToast } from "primevue";
 import Column from "primevue/column";
@@ -177,7 +177,7 @@ onMounted(() => {
 
       <Column field="icono" header="Icono">
         <template #body="{ data: { icono } }">
-          <CategoryIcon :name="icono" />
+          <DynamicIcon :name="icono" />
         </template>
       </Column>
 

@@ -1,46 +1,17 @@
 <script setup lang="ts">
-import { Categoria } from "@/bindings";
-import { ref } from "vue";
+import { useCategorias } from "@/features/categoria/useCategoria";
+import { onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
-
-// Datos estáticos de prueba (luego vendrán de `commands.obtenerCategorias()`)
-const categorias = ref<Categoria[]>([
-  {
-    id: 1,
-    icono: "laptop",
-    nombre: "Computadoras",
-    tipo: "C",
-    registrar_fechas: false,
-  },
-  {
-    id: 2,
-    icono: "mouse",
-    nombre: "Mouses",
-    tipo: "C",
-    registrar_fechas: false,
-  },
-  {
-    id: 3,
-    icono: "people",
-    nombre: "Trabajadores",
-    tipo: "P",
-    registrar_fechas: false,
-  },
-  {
-    id: 4,
-    icono: "people",
-    nombre: "Directivos",
-    tipo: "P",
-    registrar_fechas: false,
-  },
-]);
 
 const categoriasOpen = ref(true);
 const route = useRoute();
+const { categorias, cargarCategorias } = useCategorias();
 
 const isCategoriasActive = () => route.path === "/categorias";
 const isRegistroActive = (id: number) =>
   route.path === `/categorias/${id}/registros`;
+
+onMounted(() => cargarCategorias());
 </script>
 
 <template>
