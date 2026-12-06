@@ -45,6 +45,27 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/categorias/[id]/editar': RouteRecordInfo<
+      '/categorias/[id]/editar',
+      '/categorias/:id/editar',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/categorias/[id]/ver': RouteRecordInfo<
+      '/categorias/[id]/ver',
+      '/categorias/:id/ver',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/categorias/crear': RouteRecordInfo<
+      '/categorias/crear',
+      '/categorias/crear',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
   }
 
   /**
@@ -69,6 +90,30 @@ declare module 'vue-router/auto-routes' {
     'src/pages/categorias/index.vue': {
       routes:
         | '/categorias/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/categorias/[id]/editar.vue': {
+      routes:
+        | '/categorias/[id]/editar'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/categorias/[id]/ver.vue': {
+      routes:
+        | '/categorias/[id]/ver'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/categorias/crear.vue': {
+      routes:
+        | '/categorias/crear'
       views:
         | never
       pathParamNames:

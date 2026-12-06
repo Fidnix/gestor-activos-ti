@@ -5,6 +5,13 @@ import PrimeVue from "primevue/config";
 import Aura from "@primeuix/themes/aura";
 import App from "./App.vue";
 import "./style.css";
+import { ToastService } from "primevue";
+import { isTauri } from "@tauri-apps/api/core";
+
+if (!isTauri() || import.meta.env.VITE_USE_MOCKS === "true") {
+  const { setupTauriMocks } = await import("./mocks/tauri-mocks");
+  setupTauriMocks();
+}
 
 const router = createRouter({
   history: createWebHistory(),
@@ -13,6 +20,7 @@ const router = createRouter({
 
 createApp(App)
   .use(router)
+  .use(ToastService)
   .use(PrimeVue, {
     theme: {
       preset: Aura,

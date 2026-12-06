@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppSidebar from "@/components/layout/AppSidebar.vue";
 import AppHeader from "@/components/layout/AppHeader.vue";
+import { Toast } from "primevue";
 </script>
 
 <template>
@@ -14,4 +15,5 @@ import AppHeader from "@/components/layout/AppHeader.vue";
       <RouterView />
     </main>
   </div>
+  <Toast />
 </template>
