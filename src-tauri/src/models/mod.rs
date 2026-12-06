@@ -24,3 +24,5 @@ macro_rules! impl_sql_enum {
 }
 
 pub mod categoria;
+pub mod registros;
+pub mod valor_sql;

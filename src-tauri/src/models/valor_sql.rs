@@ -46,7 +46,6 @@ impl From<&ValorSql> for SqlValue {
     }
 }
 
-// 3. Habilita pasar `&val` directo en `params![&val]` o `params_from_iter`
 impl ToSql for ValorSql {
     fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
         match self {
