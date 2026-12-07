@@ -26,6 +26,9 @@ createApp(App)
   .use(PrimeVue, {
     theme: {
       preset: Aura,
+      options: {
+        darkModeSelector: ".dark",
+      },
     },
   })
   .mount("#app");

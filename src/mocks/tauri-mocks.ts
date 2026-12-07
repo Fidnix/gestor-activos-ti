@@ -9,6 +9,10 @@ import type {
   Registro_Serialize,
   TipoCategoria,
   ValorSql,
+  FiltrarHistorialInput_Deserialize,
+  HistorialPaginadoOutput_Serialize,
+  HistorialRelacionItem_Serialize,
+  TipoRelacion,
 } from "@/bindings";
 
 const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms));
@@ -416,6 +420,124 @@ let mockRegistros: Registro_Serialize[] = [
   },
 ];
 
+const mockTiposRelacion: TipoRelacion[] = [
+  {
+    id: 1,
+    nombre: "Asignado a",
+    categoria_origen_id: 1, // Laptops
+    categoria_destino_id: 3, // Trabajadores
+    cardinalidad: "N:1",
+    guardar_historial: true,
+  },
+  {
+    id: 2,
+    nombre: "Ubicado en",
+    categoria_origen_id: 1, // Laptops
+    categoria_destino_id: 20, // Sedes y Áreas
+    cardinalidad: "N:1",
+    guardar_historial: true,
+  },
+  {
+    id: 3,
+    nombre: "En mantenimiento con",
+    categoria_origen_id: 1, // Laptops
+    categoria_destino_id: 19, // Proveedores y Contratistas
+    cardinalidad: "N:1",
+    guardar_historial: true,
+  },
+  {
+    id: 4,
+    nombre: "Conectado a",
+    categoria_origen_id: 1, // Laptops
+    categoria_destino_id: 2, // Monitores
+    cardinalidad: "1:N",
+    guardar_historial: true,
+  },
+];
+
+const mockHistorialRelaciones: HistorialRelacionItem_Serialize[] = [
+  {
+    id: 10,
+    tipo_relacion_id: 1,
+    origen_id: 1,
+    destino_id: 305,
+    fecha_hora_inicio: "2026-11-28T09:15",
+    fecha_hora_fin: null,
+  },
+  {
+    id: 9,
+    tipo_relacion_id: 4,
+    origen_id: 1,
+    destino_id: 202,
+    fecha_hora_inicio: "2026-11-28T09:20",
+    fecha_hora_fin: null,
+  },
+  {
+    id: 8,
+    tipo_relacion_id: 2,
+    origen_id: 1,
+    destino_id: 2001,
+    fecha_hora_inicio: "2026-10-10T14:00",
+    fecha_hora_fin: null,
+  },
+  {
+    id: 7,
+    tipo_relacion_id: 3,
+    origen_id: 3,
+    destino_id: 1902,
+    fecha_hora_inicio: "2026-09-05T11:30",
+    fecha_hora_fin: "2026-09-18T17:45",
+  },
+  {
+    id: 6,
+    tipo_relacion_id: 1,
+    origen_id: 2,
+    destino_id: 301,
+    fecha_hora_inicio: "2026-08-12T08:40",
+    fecha_hora_fin: null,
+  },
+  {
+    id: 5,
+    tipo_relacion_id: 1,
+    origen_id: 1,
+    destino_id: 302,
+    fecha_hora_inicio: "2026-05-03T10:00",
+    fecha_hora_fin: "2026-11-20T18:00",
+  },
+  {
+    id: 4,
+    tipo_relacion_id: 4,
+    origen_id: 2,
+    destino_id: 204,
+    fecha_hora_inicio: "2026-04-15T15:10",
+    fecha_hora_fin: "2026-08-01T12:00",
+  },
+  {
+    id: 3,
+    tipo_relacion_id: 2,
+    origen_id: 1,
+    destino_id: 2003,
+    fecha_hora_inicio: "2026-01-16T09:00",
+    fecha_hora_fin: "2026-10-10T13:55",
+  },
+  {
+    id: 2,
+    tipo_relacion_id: 3,
+    origen_id: 6,
+    destino_id: 1901,
+    fecha_hora_inicio: "2025-12-01T16:20",
+    fecha_hora_fin: "2025-12-14T10:00",
+  },
+  {
+    id: 1,
+    tipo_relacion_id: null, // Caso borde: tipo de relación borrado (cae a color neutro)
+    origen_id: 1,
+    destino_id: null,
+    fecha_hora_inicio: "2025-11-10T08:00",
+    fecha_hora_fin: "2025-11-25T17:00",
+  },
+];
+
 /** Simula `auto_opciones`: si se guarda una marca nueva, la agrega a `mockCampos` */
 function sincronizarAutoOpcionesMock(
   categoriaId: number,
@@ -573,6 +695,55 @@ export function setupTauriMocks() {
         const antes = mockRegistros.length;
         mockRegistros = mockRegistros.filter((r) => !idSet.has(r.id));
         return antes - mockRegistros.length;
+      }
+
+      // --- Relaciones e Historial ---
+      case "obtener_tipos_relacion": {
+        const catId = payload.categoriaId as number | null;
+        return catId !== null
+          ? mockTiposRelacion.filter(
+              (t) =>
+                t.categoria_origen_id === catId ||
+                t.categoria_destino_id === catId,
+            )
+          : [...mockTiposRelacion];
+      }
+
+      case "obtener_historial_relaciones": {
+        const input = payload.input as FiltrarHistorialInput_Deserialize;
+        let filtrados = [...mockHistorialRelaciones];
+
+        if (input.registro_id != null) {
+          filtrados = filtrados.filter(
+            (h) =>
+              h.origen_id === input.registro_id ||
+              h.destino_id === input.registro_id,
+          );
+        }
+
+        if (input.tipo_relacion_id != null) {
+          filtrados = filtrados.filter(
+            (h) => h.tipo_relacion_id === input.tipo_relacion_id,
+          );
+        }
+
+        if (input.solo_activas) {
+          filtrados = filtrados.filter((h) => h.fecha_hora_fin === null);
+        }
+
+        if (input.cursor_id != null) {
+          filtrados = filtrados.filter((h) => h.id < input.cursor_id!);
+        }
+
+        const limit = Math.max(1, input.limit || 10);
+        const page = filtrados.slice(0, limit);
+        const hasMore = filtrados.length > limit;
+
+        const salida: HistorialPaginadoOutput_Serialize = {
+          items: page,
+          next_cursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
+        };
+        return salida;
       }
 
       default:

@@ -3,6 +3,7 @@ mod commands;
 mod db;
 mod domain;
 mod error;
+mod exportacion;
 mod models;
 mod state;
 mod utils;
@@ -31,6 +32,26 @@ pub fn run() {
         commands::registro::eliminar_registros_lote,
         commands::registro::importar_registros_lote,
         commands::registro::exportar_registros_csv,
+        // Relaciones y Tipos de Relación
+        commands::relacion::obtener_tipos_relacion,
+        commands::relacion::crear_tipo_relacion,
+        commands::relacion::actualizar_tipo_relacion,
+        commands::relacion::eliminar_tipo_relacion,
+        commands::relacion::obtener_relaciones,
+        commands::relacion::crear_relacion,
+        commands::relacion::eliminar_relacion,
+        // Historial de Relaciones
+        commands::historial::obtener_historial_relaciones,
+        commands::historial::exportar_corte_inventario,
+        // Formatos de Exportación
+        commands::formato_exportacion::obtener_formatos,
+        commands::formato_exportacion::obtener_formato_por_id,
+        commands::formato_exportacion::crear_formato_exportacion,
+        commands::formato_exportacion::actualizar_formato_exportacion,
+        commands::formato_exportacion::eliminar_formato_exportacion,
+        commands::formato_exportacion::inspeccionar_sql,
+        commands::formato_exportacion::ejecutar_consulta_readonly,
+        commands::formato_exportacion::generar_documento,
     ]);
 
     #[cfg(debug_assertions)]

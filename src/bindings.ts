@@ -18,6 +18,23 @@ export const commands = {
 	eliminarRegistrosLote: (input: EliminarRegistrosLoteInput, options?: InvokeOptions) => __TAURI_INVOKE<number>("eliminar_registros_lote", { input }, options),
 	importarRegistrosLote: (input: ImportarRegistrosInput, options?: InvokeOptions) => __TAURI_INVOKE<ImportarRegistrosOutput>("importar_registros_lote", { input }, options),
 	exportarRegistrosCsv: (input: ExportarRegistrosCsvInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<string>("exportar_registros_csv", { input }, options),
+	obtenerTiposRelacion: (categoriaId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TipoRelacion[]>("obtener_tipos_relacion", { categoriaId }, options),
+	crearTipoRelacion: (input: CrearTipoRelacionInput, options?: InvokeOptions) => __TAURI_INVOKE<number>("crear_tipo_relacion", { input }, options),
+	actualizarTipoRelacion: (input: ActualizarTipoRelacionInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("actualizar_tipo_relacion", { input }, options),
+	eliminarTipoRelacion: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("eliminar_tipo_relacion", { id }, options),
+	obtenerRelaciones: (input: FiltrarRelacionesInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Relacion[]>("obtener_relaciones", { input }, options),
+	crearRelacion: (input: CrearRelacionInput, options?: InvokeOptions) => __TAURI_INVOKE<Relacion>("crear_relacion", { input }, options),
+	eliminarRelacion: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("eliminar_relacion", { id }, options),
+	obtenerHistorialRelaciones: (input: FiltrarHistorialInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<HistorialPaginadoOutput_Serialize>("obtener_historial_relaciones", { input }, options),
+	exportarCorteInventario: (input: ExportarCorteInventarioInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<string>("exportar_corte_inventario", { input }, options),
+	obtenerFormatos: (options?: InvokeOptions) => __TAURI_INVOKE<FormatoExportacion_Serialize[]>("obtener_formatos", undefined, options),
+	obtenerFormatoPorId: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<FormatoExportacion_Serialize>("obtener_formato_por_id", { id }, options),
+	crearFormatoExportacion: (input: CrearFormatoInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<number>("crear_formato_exportacion", { input }, options),
+	actualizarFormatoExportacion: (input: ActualizarFormatoInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("actualizar_formato_exportacion", { input }, options),
+	eliminarFormatoExportacion: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("eliminar_formato_exportacion", { id }, options),
+	inspeccionarSql: (consultaSql: string, options?: InvokeOptions) => __TAURI_INVOKE<InspeccionSqlOutput>("inspeccionar_sql", { consultaSql }, options),
+	ejecutarConsultaReadonly: (input: EjecutarSqlReadonlyInput, options?: InvokeOptions) => __TAURI_INVOKE<ResultadoSqlReadonlyOutput>("ejecutar_consulta_readonly", { input }, options),
+	generarDocumento: (input: GenerarDocumentoInput, options?: InvokeOptions) => __TAURI_INVOKE<GenerarDocumentoOutput>("generar_documento", { input }, options),
 };
 
 /* Types */
@@ -81,9 +98,42 @@ export type ActualizarCategoriaInput_Serialize = {
 	campos: ActualizarCampoFormularioInput_Serialize[],
 };
 
+export type ActualizarFormatoInput = ActualizarFormatoInput_Serialize | ActualizarFormatoInput_Deserialize;
+
+export type ActualizarFormatoInput_Deserialize = {
+	id: number,
+	nombre: string,
+	tipo_formato: TipoFormato,
+	nombre_formato: string,
+	ruta_archivo?: string | null,
+	consulta_sql: string,
+	mapeo_parametros: ParametroMapeo_Deserialize[],
+	mapeo_etiquetas: EtiquetaMapeo_Deserialize[],
+	generar_multiples_archivos: boolean,
+};
+
+export type ActualizarFormatoInput_Serialize = {
+	id: number,
+	nombre: string,
+	tipo_formato: TipoFormato,
+	nombre_formato: string,
+	ruta_archivo: string | null,
+	consulta_sql: string,
+	mapeo_parametros: ParametroMapeo_Serialize[],
+	mapeo_etiquetas: EtiquetaMapeo_Serialize[],
+	generar_multiples_archivos: boolean,
+};
+
 export type ActualizarRegistroInput = {
 	id: number,
 	json_values: { [key in string]: ValorSql },
+};
+
+export type ActualizarTipoRelacionInput = {
+	id: number,
+	nombre: string,
+	cardinalidad: Cardinalidad,
+	guardar_historial: boolean,
 };
 
 export type AppError = { code: "NotFound"; message: string } | { code: "Validation"; message: string } | { code: "CardinalityViolation"; message: string } | { code: "CategoryMismatch"; message: string } | { code: "SqlSyntax"; message: string } | { code: "FileSystem"; message: string } | { code: "Database"; message: string };
@@ -127,6 +177,8 @@ export type CampoFormulario_Serialize = {
 	auto_date: boolean,
 	auto_time: boolean,
 };
+
+export type Cardinalidad = "1:1" | "1:N" | "N:1" | "N:M";
 
 export type Categoria = {
 	id: number,
@@ -190,9 +242,52 @@ export type CrearCategoriaInput_Serialize = {
 	campos: CrearCampoFormularioInput_Serialize[],
 };
 
+export type CrearFormatoInput = CrearFormatoInput_Serialize | CrearFormatoInput_Deserialize;
+
+export type CrearFormatoInput_Deserialize = {
+	nombre: string,
+	tipo_formato: TipoFormato,
+	nombre_formato: string,
+	ruta_archivo?: string | null,
+	consulta_sql: string,
+	mapeo_parametros: ParametroMapeo_Deserialize[],
+	mapeo_etiquetas: EtiquetaMapeo_Deserialize[],
+	generar_multiples_archivos: boolean,
+};
+
+export type CrearFormatoInput_Serialize = {
+	nombre: string,
+	tipo_formato: TipoFormato,
+	nombre_formato: string,
+	ruta_archivo: string | null,
+	consulta_sql: string,
+	mapeo_parametros: ParametroMapeo_Serialize[],
+	mapeo_etiquetas: EtiquetaMapeo_Serialize[],
+	generar_multiples_archivos: boolean,
+};
+
 export type CrearRegistroInput = {
 	categoria_id: number,
 	json_values: { [key in string]: ValorSql },
+};
+
+export type CrearRelacionInput = {
+	tipo_relacion_id: number,
+	origen_id: number,
+	destino_id: number,
+};
+
+export type CrearTipoRelacionInput = {
+	nombre: string,
+	categoria_origen_id: number,
+	categoria_destino_id: number,
+	cardinalidad: Cardinalidad,
+	guardar_historial: boolean,
+};
+
+export type EjecutarSqlReadonlyInput = {
+	consulta_sql: string,
+	parametros: { [key in string]: ValorSql },
 };
 
 export type EliminarRegistrosLoteInput = {
@@ -202,6 +297,36 @@ export type EliminarRegistrosLoteInput = {
 export type ErrorFilaImportacion = {
 	fila: number,
 	mensaje: string,
+};
+
+export type EtiquetaMapeo = EtiquetaMapeo_Serialize | EtiquetaMapeo_Deserialize;
+
+export type EtiquetaMapeo_Deserialize = {
+	token: string,
+	tag: string,
+	es_lista?: boolean,
+};
+
+export type EtiquetaMapeo_Serialize = {
+	token: string,
+	tag: string,
+	es_lista: boolean,
+};
+
+export type ExportarCorteInventarioInput = ExportarCorteInventarioInput_Serialize | ExportarCorteInventarioInput_Deserialize;
+
+export type ExportarCorteInventarioInput_Deserialize = {
+	fecha_corte: string,
+	formato: string,
+	categoria_id?: number | null,
+	ruta_destino: string,
+};
+
+export type ExportarCorteInventarioInput_Serialize = {
+	fecha_corte: string,
+	formato: string,
+	categoria_id: number | null,
+	ruta_destino: string,
 };
 
 export type ExportarRegistrosCsvInput = ExportarRegistrosCsvInput_Serialize | ExportarRegistrosCsvInput_Deserialize;
@@ -222,6 +347,28 @@ export type ExportarRegistrosCsvInput_Serialize = {
 	ruta_destino: string,
 };
 
+export type FiltrarHistorialInput = FiltrarHistorialInput_Serialize | FiltrarHistorialInput_Deserialize;
+
+export type FiltrarHistorialInput_Deserialize = {
+	registro_id?: number | null,
+	tipo_relacion_id?: number | null,
+	solo_activas?: boolean | null,
+	desde?: string | null,
+	hasta?: string | null,
+	cursor_id?: number | null,
+	limit: number,
+};
+
+export type FiltrarHistorialInput_Serialize = {
+	registro_id: number | null,
+	tipo_relacion_id: number | null,
+	solo_activas: boolean | null,
+	desde: string | null,
+	hasta: string | null,
+	cursor_id: number | null,
+	limit: number,
+};
+
 export type FiltrarRegistrosInput = FiltrarRegistrosInput_Serialize | FiltrarRegistrosInput_Deserialize;
 
 export type FiltrarRegistrosInput_Deserialize = {
@@ -238,6 +385,86 @@ export type FiltrarRegistrosInput_Serialize = {
 	relacionado_con_id: number | null,
 };
 
+export type FiltrarRelacionesInput = FiltrarRelacionesInput_Serialize | FiltrarRelacionesInput_Deserialize;
+
+export type FiltrarRelacionesInput_Deserialize = {
+	registro_id?: number | null,
+	tipo_relacion_id?: number | null,
+};
+
+export type FiltrarRelacionesInput_Serialize = {
+	registro_id: number | null,
+	tipo_relacion_id: number | null,
+};
+
+export type FormatoExportacion = FormatoExportacion_Serialize | FormatoExportacion_Deserialize;
+
+export type FormatoExportacion_Deserialize = {
+	id: number,
+	nombre: string,
+	tipo_formato: TipoFormato,
+	nombre_formato: string,
+	ruta_archivo?: string | null,
+	consulta_sql: string,
+	mapeo_parametros: ParametroMapeo_Deserialize[],
+	mapeo_etiquetas: EtiquetaMapeo_Deserialize[],
+	generar_multiples_archivos: boolean,
+};
+
+export type FormatoExportacion_Serialize = {
+	id: number,
+	nombre: string,
+	tipo_formato: TipoFormato,
+	nombre_formato: string,
+	ruta_archivo: string | null,
+	consulta_sql: string,
+	mapeo_parametros: ParametroMapeo_Serialize[],
+	mapeo_etiquetas: EtiquetaMapeo_Serialize[],
+	generar_multiples_archivos: boolean,
+};
+
+export type GenerarDocumentoInput = {
+	formato_id: number,
+	parametros: { [key in string]: ValorSql },
+	ruta_destino: string,
+};
+
+export type GenerarDocumentoOutput = {
+	archivos_generados: string[],
+};
+
+export type HistorialPaginadoOutput = HistorialPaginadoOutput_Serialize | HistorialPaginadoOutput_Deserialize;
+
+export type HistorialPaginadoOutput_Deserialize = {
+	items: HistorialRelacionItem_Deserialize[],
+	next_cursor?: number | null,
+};
+
+export type HistorialPaginadoOutput_Serialize = {
+	items: HistorialRelacionItem_Serialize[],
+	next_cursor: number | null,
+};
+
+export type HistorialRelacionItem = HistorialRelacionItem_Serialize | HistorialRelacionItem_Deserialize;
+
+export type HistorialRelacionItem_Deserialize = {
+	id: number,
+	tipo_relacion_id?: number | null,
+	origen_id?: number | null,
+	destino_id?: number | null,
+	fecha_hora_inicio: string,
+	fecha_hora_fin?: string | null,
+};
+
+export type HistorialRelacionItem_Serialize = {
+	id: number,
+	tipo_relacion_id: number | null,
+	origen_id: number | null,
+	destino_id: number | null,
+	fecha_hora_inicio: string,
+	fecha_hora_fin: string | null,
+};
+
 export type ImportarRegistrosInput = {
 	categoria_id: number,
 	ruta_archivo: string,
@@ -247,6 +474,11 @@ export type ImportarRegistrosInput = {
 export type ImportarRegistrosOutput = {
 	insertados: number,
 	errores: ErrorFilaImportacion[],
+};
+
+export type InspeccionSqlOutput = {
+	columnas: string[],
+	parametros_detectados: string[],
 };
 
 export type OpcionInput = OpcionInput_Serialize | OpcionInput_Deserialize;
@@ -266,6 +498,12 @@ export type Opciones = {
 	label: string,
 };
 
+export type ParametroMapeo = ParametroMapeo_Serialize | ParametroMapeo_Deserialize;
+
+export type ParametroMapeo_Deserialize = { tipo_input: "Select"; token: string; categoria_id: number } | { tipo_input: "Date"; token: string; default_now: boolean } | { tipo_input: "Text"; token: string; default_value?: string | null };
+
+export type ParametroMapeo_Serialize = { tipo_input: "Select"; token: string; categoria_id: number } | { tipo_input: "Date"; token: string; default_now: boolean } | { tipo_input: "Text"; token: string; default_value: string | null };
+
 export type Registro = Registro_Serialize | Registro_Deserialize;
 
 export type Registro_Deserialize = {
@@ -284,8 +522,32 @@ export type Registro_Serialize = {
 	fecha_hora_actualizacion: string | null,
 };
 
+export type Relacion = {
+	id: number,
+	tipo_relacion_id: number,
+	origen_id: number,
+	destino_id: number,
+	fecha_hora_creacion: string,
+};
+
+export type ResultadoSqlReadonlyOutput = {
+	columnas: string[],
+	filas: { [key in string]: ValorSql }[],
+};
+
 export type TipoCategoria = "P" | "C";
 
+export type TipoFormato = "docx" | "xlsx" | "csv" | "json";
+
 export type TipoInput = "T" | "A" | "I" | "F" | "C" | "D" | "H" | "S" | "M" | "B";
+
+export type TipoRelacion = {
+	id: number,
+	nombre: string,
+	categoria_origen_id: number,
+	categoria_destino_id: number,
+	cardinalidad: Cardinalidad,
+	guardar_historial: boolean,
+};
 
 export type ValorSql = null | boolean | number | number | null | string | string[];

@@ -38,6 +38,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/[...path]': RouteRecordInfo<
+      '/[...path]',
+      '/:path(.*)',
+      { path: ParamValue<true> },
+      { path: ParamValue<false> },
+      | never
+    >,
     '/categorias/': RouteRecordInfo<
       '/categorias/',
       '/categorias',
@@ -73,6 +80,41 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/formatos/': RouteRecordInfo<
+      '/formatos/',
+      '/formatos',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/formatos/[id]/editar': RouteRecordInfo<
+      '/formatos/[id]/editar',
+      '/formatos/:id/editar',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/formatos/[id]/ver': RouteRecordInfo<
+      '/formatos/[id]/ver',
+      '/formatos/:id/ver',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/formatos/crear': RouteRecordInfo<
+      '/formatos/crear',
+      '/formatos/crear',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/historial/': RouteRecordInfo<
+      '/historial/',
+      '/historial',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
   }
 
   /**
@@ -93,6 +135,14 @@ declare module 'vue-router/auto-routes' {
         | never
       pathParamNames:
         | never
+    }
+    'src/pages/[...path].vue': {
+      routes:
+        | '/[...path]'
+      views:
+        | never
+      pathParamNames:
+        | 'path'
     }
     'src/pages/categorias/index.vue': {
       routes:
@@ -129,6 +179,46 @@ declare module 'vue-router/auto-routes' {
     'src/pages/categorias/crear.vue': {
       routes:
         | '/categorias/crear'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/formatos/index.vue': {
+      routes:
+        | '/formatos/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/formatos/[id]/editar.vue': {
+      routes:
+        | '/formatos/[id]/editar'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/formatos/[id]/ver.vue': {
+      routes:
+        | '/formatos/[id]/ver'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/formatos/crear.vue': {
+      routes:
+        | '/formatos/crear'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/historial/index.vue': {
+      routes:
+        | '/historial/'
       views:
         | never
       pathParamNames:

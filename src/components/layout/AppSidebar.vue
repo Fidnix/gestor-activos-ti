@@ -1,11 +1,20 @@
 <script setup lang="ts">
+import { useDarkMode } from "@/composables/useDakMode";
 import { useCategorias } from "@/features/categoria/useCategoria";
+import { Moon, Sun } from "@lucide/vue";
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaHandle,
+  ScrollAreaScrollbar,
+} from "primevue";
 import { onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
 const categoriasOpen = ref(true);
 const route = useRoute();
 const { categorias, cargarCategorias } = useCategorias();
+const { isDark, toggleDarkMode } = useDarkMode();
 
 const isCategoriasActive = () => route.path === "/categorias";
 const isRegistroActive = (id: number) =>
@@ -77,35 +86,46 @@ onMounted(() => cargarCategorias());
         </div>
 
         <!-- Sublista de Categorías -->
-        <ul v-show="categoriasOpen" class="pl-5 flex flex-col gap-0.5 mt-0.5">
-          <li v-for="cat in categorias" :key="cat.id">
-            <RouterLink
-              :to="`/categorias/${cat.id}/registros`"
-              class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm transition-colors"
-              :class="
-                isRegistroActive(cat.id)
-                  ? 'bg-primary-50 text-primary-700 font-medium dark:bg-primary-950/50 dark:text-primary-300'
-                  : 'text-surface-600 dark:text-surface-400 hover:bg-surface-100 dark:hover:bg-surface-800 hover:text-surface-900 dark:hover:text-surface-100'
-              "
-            >
-              <i
-                class="text-xs shrink-0"
-                :class="cat.tipo === 'P' ? 'pi pi-users' : 'pi pi-box'"
-              />
-              <span class="truncate">{{ cat.nombre }}</span>
-            </RouterLink>
-          </li>
-        </ul>
+        <ScrollArea
+          v-show="categoriasOpen"
+          class="overflow-scroll shrink-0 flex-1 min-h-32"
+          variant="hover"
+        >
+          <ScrollAreaViewport class="h-full w-full">
+            <ScrollAreaContent>
+              <RouterLink
+                v-for="cat in categorias"
+                :key="cat.id"
+                :to="`/categorias/${cat.id}/registros`"
+                class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm transition-colors"
+                :class="
+                  isRegistroActive(cat.id)
+                    ? 'bg-primary-50 text-primary-700 font-medium dark:bg-primary-950/50 dark:text-primary-300'
+                    : 'text-surface-600 dark:text-surface-400 hover:bg-surface-100 dark:hover:bg-surface-800 hover:text-surface-900 dark:hover:text-surface-100'
+                "
+              >
+                <i
+                  class="text-xs shrink-0"
+                  :class="cat.tipo === 'P' ? 'pi pi-users' : 'pi pi-box'"
+                />
+                <span class="truncate">{{ cat.nombre }}</span>
+              </RouterLink>
+            </ScrollAreaContent>
+          </ScrollAreaViewport>
+          <ScrollAreaScrollbar orientation="vertical">
+            <ScrollAreaHandle />
+          </ScrollAreaScrollbar>
+        </ScrollArea>
       </div>
 
       <div class="my-1.5 border-t border-surface-200 dark:border-surface-800" />
 
       <!-- Generar documentos -->
       <RouterLink
-        to="/documentos"
+        to="/formatos"
         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors"
         :class="
-          route.path.startsWith('/documentos')
+          route.path.startsWith('/formatos')
             ? 'bg-primary-50 text-primary-700 dark:bg-primary-950/50 dark:text-primary-300'
             : 'text-surface-700 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800'
         "
@@ -127,6 +147,25 @@ onMounted(() => cargarCategorias());
         <i class="pi pi-history text-sm" />
         <span>Historial</span>
       </RouterLink>
+
+      <Button
+        type="button"
+        severity="secondary"
+        text
+        rounded
+        size="small"
+        :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+        v-tooltip.bottom="isDark ? 'Modo claro' : 'Modo oscuro'"
+        class="px-3 flex gap-2 items-center hover:bg-surface-100 dark:hover:bg-surface-800 rounded-lg py-2"
+        @click="toggleDarkMode()"
+      >
+        <Sun v-if="isDark" class="text-amber-400" size="1em" />
+        <Moon v-else size="1em" />
+        <span
+          class="text-sm font-medium text-surface-700 dark:text-surface-300 transition-colors"
+          >Toggle Dark Mode</span
+        >
+      </Button>
     </nav>
   </aside>
 </template>
