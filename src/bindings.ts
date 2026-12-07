@@ -11,6 +11,13 @@ export const commands = {
 	crearCategoriaConFormulario: (input: CrearCategoriaInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<number>("crear_categoria_con_formulario", { input }, options),
 	actualizarCategoriaConFormulario: (input: ActualizarCategoriaInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("actualizar_categoria_con_formulario", { input }, options),
 	eliminarCategoria: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("eliminar_categoria", { id }, options),
+	obtenerRegistros: (input: FiltrarRegistrosInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Registro_Serialize[]>("obtener_registros", { input }, options),
+	crearRegistro: (input: CrearRegistroInput, options?: InvokeOptions) => __TAURI_INVOKE<Registro_Serialize>("crear_registro", { input }, options),
+	actualizarRegistro: (input: ActualizarRegistroInput, options?: InvokeOptions) => __TAURI_INVOKE<Registro_Serialize>("actualizar_registro", { input }, options),
+	eliminarRegistro: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("eliminar_registro", { id }, options),
+	eliminarRegistrosLote: (input: EliminarRegistrosLoteInput, options?: InvokeOptions) => __TAURI_INVOKE<number>("eliminar_registros_lote", { input }, options),
+	importarRegistrosLote: (input: ImportarRegistrosInput, options?: InvokeOptions) => __TAURI_INVOKE<ImportarRegistrosOutput>("importar_registros_lote", { input }, options),
+	exportarRegistrosCsv: (input: ExportarRegistrosCsvInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<string>("exportar_registros_csv", { input }, options),
 };
 
 /* Types */
@@ -72,6 +79,11 @@ export type ActualizarCategoriaInput_Serialize = {
 	tipo: TipoCategoria,
 	registrar_fechas: boolean,
 	campos: ActualizarCampoFormularioInput_Serialize[],
+};
+
+export type ActualizarRegistroInput = {
+	id: number,
+	json_values: { [key in string]: ValorSql },
 };
 
 export type AppError = { code: "NotFound"; message: string } | { code: "Validation"; message: string } | { code: "CardinalityViolation"; message: string } | { code: "CategoryMismatch"; message: string } | { code: "SqlSyntax"; message: string } | { code: "FileSystem"; message: string } | { code: "Database"; message: string };
@@ -178,6 +190,65 @@ export type CrearCategoriaInput_Serialize = {
 	campos: CrearCampoFormularioInput_Serialize[],
 };
 
+export type CrearRegistroInput = {
+	categoria_id: number,
+	json_values: { [key in string]: ValorSql },
+};
+
+export type EliminarRegistrosLoteInput = {
+	ids: number[],
+};
+
+export type ErrorFilaImportacion = {
+	fila: number,
+	mensaje: string,
+};
+
+export type ExportarRegistrosCsvInput = ExportarRegistrosCsvInput_Serialize | ExportarRegistrosCsvInput_Deserialize;
+
+export type ExportarRegistrosCsvInput_Deserialize = {
+	categoria_id: number,
+	ids?: number[] | null,
+	columnas: string[],
+	fecha_revision?: string | null,
+	ruta_destino: string,
+};
+
+export type ExportarRegistrosCsvInput_Serialize = {
+	categoria_id: number,
+	ids: number[] | null,
+	columnas: string[],
+	fecha_revision: string | null,
+	ruta_destino: string,
+};
+
+export type FiltrarRegistrosInput = FiltrarRegistrosInput_Serialize | FiltrarRegistrosInput_Deserialize;
+
+export type FiltrarRegistrosInput_Deserialize = {
+	categoria_id: number,
+	busqueda_global?: string | null,
+	filtros_campo: { [key in string]: string },
+	relacionado_con_id?: number | null,
+};
+
+export type FiltrarRegistrosInput_Serialize = {
+	categoria_id: number,
+	busqueda_global: string | null,
+	filtros_campo: { [key in string]: string },
+	relacionado_con_id: number | null,
+};
+
+export type ImportarRegistrosInput = {
+	categoria_id: number,
+	ruta_archivo: string,
+	mapeo_columnas: { [key in string]: string },
+};
+
+export type ImportarRegistrosOutput = {
+	insertados: number,
+	errores: ErrorFilaImportacion[],
+};
+
 export type OpcionInput = OpcionInput_Serialize | OpcionInput_Deserialize;
 
 export type OpcionInput_Deserialize = {
@@ -195,6 +266,26 @@ export type Opciones = {
 	label: string,
 };
 
+export type Registro = Registro_Serialize | Registro_Deserialize;
+
+export type Registro_Deserialize = {
+	id: number,
+	categoria_id: number,
+	json_values: { [key in string]: ValorSql },
+	fecha_hora_creacion?: string | null,
+	fecha_hora_actualizacion?: string | null,
+};
+
+export type Registro_Serialize = {
+	id: number,
+	categoria_id: number,
+	json_values: { [key in string]: ValorSql },
+	fecha_hora_creacion: string | null,
+	fecha_hora_actualizacion: string | null,
+};
+
 export type TipoCategoria = "P" | "C";
 
 export type TipoInput = "T" | "A" | "I" | "F" | "C" | "D" | "H" | "S" | "M" | "B";
+
+export type ValorSql = null | boolean | number | number | null | string | string[];

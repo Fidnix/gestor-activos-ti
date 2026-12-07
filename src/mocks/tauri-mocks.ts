@@ -1,11 +1,19 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type {
+  ActualizarRegistroInput,
   CampoFormulario_Serialize,
   Categoria,
+  CrearRegistroInput,
+  EliminarRegistrosLoteInput,
+  FiltrarRegistrosInput_Deserialize,
+  Registro_Serialize,
   TipoCategoria,
+  ValorSql,
 } from "@/bindings";
 
-const delay = (ms = 1200) => new Promise((r) => setTimeout(r, ms));
+const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms));
+
+const ahoraIso = () => new Date().toISOString().slice(0, 16);
 
 let mockCategorias: Categoria[] = [
   {
@@ -150,7 +158,7 @@ let mockCategorias: Categoria[] = [
   },
 ];
 
-const mockCampos: CampoFormulario_Serialize[] = [
+let mockCampos: CampoFormulario_Serialize[] = [
   {
     id: 1,
     orden_tabla: 1,
@@ -159,8 +167,144 @@ const mockCampos: CampoFormulario_Serialize[] = [
     tipo_input: "T",
     es_obligatorio: true,
     valor_defecto: null,
-    help_tool: "Ej. TI-LAP-001",
+    help_tool: "Formato TI-LAP-000",
+    descripcion: "TI-LAP-001",
+    regexp_formato: "^TI-LAP-\\d{3}$",
+    opciones: null,
+    auto_opciones: false,
+    unidades: null,
+    currency: null,
+    auto_date: false,
+    auto_time: false,
+  },
+  {
+    id: 2,
+    orden_tabla: 2,
+    entidad_id: 1,
+    nombre_campo: "Marca",
+    tipo_input: "S",
+    es_obligatorio: true,
+    valor_defecto: "Lenovo",
+    help_tool: "Admite escribir marcas nuevas",
     descripcion: null,
+    regexp_formato: null,
+    opciones: [
+      { id: 1, label: "Lenovo" },
+      { id: 2, label: "Dell" },
+      { id: 3, label: "HP" },
+      { id: 4, label: "Apple" },
+    ],
+    auto_opciones: true,
+    unidades: null,
+    currency: null,
+    auto_date: false,
+    auto_time: false,
+  },
+  {
+    id: 3,
+    orden_tabla: 3,
+    entidad_id: 1,
+    nombre_campo: "RAM",
+    tipo_input: "I",
+    es_obligatorio: true,
+    valor_defecto: "16",
+    help_tool: "Memoria instalada",
+    descripcion: null,
+    regexp_formato: null,
+    opciones: null,
+    auto_opciones: false,
+    unidades: "GB",
+    currency: null,
+    auto_date: false,
+    auto_time: false,
+  },
+  {
+    id: 4,
+    orden_tabla: 4,
+    entidad_id: 1,
+    nombre_campo: "Precio",
+    tipo_input: "C",
+    es_obligatorio: false,
+    valor_defecto: null,
+    help_tool: "Costo de adquisición",
+    descripcion: null,
+    regexp_formato: null,
+    opciones: null,
+    auto_opciones: false,
+    unidades: null,
+    currency: "PEN",
+    auto_date: false,
+    auto_time: false,
+  },
+  {
+    id: 5,
+    orden_tabla: 5,
+    entidad_id: 1,
+    nombre_campo: "Fecha de compra",
+    tipo_input: "D",
+    es_obligatorio: false,
+    valor_defecto: null,
+    help_tool: null,
+    descripcion: null,
+    regexp_formato: null,
+    opciones: null,
+    auto_opciones: false,
+    unidades: null,
+    currency: null,
+    auto_date: true,
+    auto_time: false,
+  },
+  {
+    id: 6,
+    orden_tabla: 6,
+    entidad_id: 1,
+    nombre_campo: "Puertos",
+    tipo_input: "M",
+    es_obligatorio: false,
+    valor_defecto: null,
+    help_tool: "Conectividad física",
+    descripcion: null,
+    regexp_formato: null,
+    opciones: [
+      { id: 1, label: "USB-C" },
+      { id: 2, label: "HDMI" },
+      { id: 3, label: "Ethernet" },
+      { id: 4, label: "Thunderbolt" },
+    ],
+    auto_opciones: false,
+    unidades: null,
+    currency: null,
+    auto_date: false,
+    auto_time: false,
+  },
+  {
+    id: 7,
+    orden_tabla: 7,
+    entidad_id: 1,
+    nombre_campo: "Operativo",
+    tipo_input: "B",
+    es_obligatorio: false,
+    valor_defecto: "true",
+    help_tool: "Indica si está listo para asignar",
+    descripcion: null,
+    regexp_formato: null,
+    opciones: null,
+    auto_opciones: false,
+    unidades: null,
+    currency: null,
+    auto_date: false,
+    auto_time: false,
+  },
+  {
+    id: 8,
+    orden_tabla: 8,
+    entidad_id: 1,
+    nombre_campo: "Observaciones",
+    tipo_input: "A",
+    es_obligatorio: false,
+    valor_defecto: null,
+    help_tool: null,
+    descripcion: "Notas adicionales...",
     regexp_formato: null,
     opciones: null,
     auto_opciones: false,
@@ -171,12 +315,155 @@ const mockCampos: CampoFormulario_Serialize[] = [
   },
 ];
 
+let nextRegistroId = 7;
+
+let mockRegistros: Registro_Serialize[] = [
+  {
+    id: 1,
+    categoria_id: 1,
+    json_values: {
+      "Código Patrimonial": "TI-LAP-001",
+      Marca: "Lenovo",
+      RAM: 16,
+      Precio: 4250.5,
+      "Fecha de compra": "2026-01-15",
+      Puertos: ["USB-C", "HDMI", "Ethernet"],
+      Operativo: true,
+      Observaciones: "ThinkPad T14 Gen 4 - Gerencia",
+    },
+    fecha_hora_creacion: "2026-01-15T09:30",
+    fecha_hora_actualizacion: "2026-02-10T14:20",
+  },
+  {
+    id: 2,
+    categoria_id: 1,
+    json_values: {
+      "Código Patrimonial": "TI-LAP-002",
+      Marca: "Dell",
+      RAM: 32,
+      Precio: 5890,
+      "Fecha de compra": "2026-02-04",
+      Puertos: ["USB-C", "HDMI", "Thunderbolt"],
+      Operativo: true,
+      Observaciones: "Latitude 5540 - Desarrollo",
+    },
+    fecha_hora_creacion: "2026-02-04T11:00",
+    fecha_hora_actualizacion: "2026-02-04T11:00",
+  },
+  {
+    id: 3,
+    categoria_id: 1,
+    json_values: {
+      "Código Patrimonial": "TI-LAP-003",
+      Marca: "HP",
+      RAM: 8,
+      Precio: 2799.9,
+      "Fecha de compra": "2025-11-20",
+      Puertos: ["USB-C", "HDMI"],
+      Operativo: false,
+      Observaciones: "Batería inflada, pendiente cambio",
+    },
+    fecha_hora_creacion: "2025-11-20T16:45",
+    fecha_hora_actualizacion: "2026-03-01T10:15",
+  },
+  {
+    id: 4,
+    categoria_id: 1,
+    json_values: {
+      "Código Patrimonial": "TI-LAP-004",
+      Marca: "Apple",
+      RAM: 16,
+      Precio: 7499,
+      "Fecha de compra": "2026-03-12",
+      Puertos: ["USB-C", "Thunderbolt"],
+      Operativo: true,
+      Observaciones: "MacBook Pro M3 - Diseño",
+    },
+    fecha_hora_creacion: "2026-03-12T08:15",
+    fecha_hora_actualizacion: "2026-03-12T08:15",
+  },
+  {
+    id: 5,
+    categoria_id: 1,
+    json_values: {
+      "Código Patrimonial": "TI-LAP-005",
+      Marca: "Lenovo",
+      RAM: 16,
+      Precio: 3980,
+      "Fecha de compra": "2026-04-02",
+      Puertos: ["USB-C", "Ethernet"],
+      Operativo: true,
+      Observaciones: null,
+    },
+    fecha_hora_creacion: "2026-04-02T15:00",
+    fecha_hora_actualizacion: "2026-04-02T15:00",
+  },
+  {
+    id: 6,
+    categoria_id: 1,
+    json_values: {
+      "Código Patrimonial": "TI-LAP-006",
+      Marca: "Dell",
+      RAM: 8,
+      Precio: 3150,
+      "Fecha de compra": "2025-09-18",
+      Puertos: ["HDMI", "Ethernet"],
+      Operativo: false,
+      Observaciones: "En almacén de soporte",
+    },
+    fecha_hora_creacion: "2025-09-18T12:10",
+    fecha_hora_actualizacion: "2026-01-22T17:40",
+  },
+];
+
+/** Simula `auto_opciones`: si se guarda una marca nueva, la agrega a `mockCampos` */
+function sincronizarAutoOpcionesMock(
+  categoriaId: number,
+  jsonValues: Record<string, ValorSql>,
+) {
+  mockCampos = mockCampos.map((campo) => {
+    if (
+      campo.entidad_id !== categoriaId ||
+      !campo.auto_opciones ||
+      (campo.tipo_input !== "S" && campo.tipo_input !== "M")
+    ) {
+      return campo;
+    }
+
+    const raw = jsonValues[campo.nombre_campo];
+    const candidatos = Array.isArray(raw)
+      ? raw.map(String)
+      : typeof raw === "string"
+        ? [raw]
+        : [];
+
+    const existentes = [...(campo.opciones ?? [])];
+    let nextId = existentes.reduce((max, o) => Math.max(max, o.id), 0) + 1;
+    let cambio = false;
+
+    for (const item of candidatos) {
+      const limpio = item.trim();
+      if (!limpio) continue;
+      const yaExiste = existentes.some(
+        (o) => o.label.toLowerCase() === limpio.toLowerCase(),
+      );
+      if (!yaExiste) {
+        existentes.push({ id: nextId++, label: limpio });
+        cambio = true;
+      }
+    }
+
+    return cambio ? { ...campo, opciones: existentes } : campo;
+  });
+}
+
 export function setupTauriMocks() {
   mockIPC(async (cmd, args) => {
     await delay();
-    const payload = args as Record<string, any>;
+    const payload = (args ?? {}) as Record<string, any>;
 
     switch (cmd) {
+      // --- Categorías ---
       case "obtener_categorias": {
         const tipo = payload.tipo as TipoCategoria | null;
         return tipo
@@ -186,23 +473,107 @@ export function setupTauriMocks() {
 
       case "obtener_categoria_por_id": {
         const cat = mockCategorias.find((c) => c.id === payload.id);
-        if (!cat)
+        if (!cat) {
           throw {
             code: "NotFound",
             message: `No existe la categoría #${payload.id}.`,
           };
+        }
         return cat;
       }
 
-      case "obtener_campos_por_categoria":
+      case "obtener_campos_por_categoria": {
+        const propios = mockCampos.filter(
+          (c) => c.entidad_id === payload.categoriaId,
+        );
+        if (propios.length > 0) return propios.map((c) => ({ ...c }));
+        // Fallback para probar el resto de categorías sin definir 20 esquemas
         return mockCampos.map((c) => ({
           ...c,
           entidad_id: payload.categoriaId,
         }));
+      }
 
       case "eliminar_categoria":
         mockCategorias = mockCategorias.filter((c) => c.id !== payload.id);
         return null;
+
+      // --- Registros ---
+      case "obtener_registros": {
+        const input = payload.input as FiltrarRegistrosInput_Deserialize;
+        return mockRegistros
+          .filter((r) => r.categoria_id === input.categoria_id)
+          .map((r) => ({ ...r, json_values: { ...r.json_values } }));
+      }
+
+      case "crear_registro": {
+        const input = payload.input as CrearRegistroInput;
+        const cat = mockCategorias.find((c) => c.id === input.categoria_id);
+        if (!cat) {
+          throw {
+            code: "NotFound",
+            message: `La categoría #${input.categoria_id} no existe.`,
+          };
+        }
+
+        const ts = cat.registrar_fechas ? ahoraIso() : null;
+        const nuevo: Registro_Serialize = {
+          id: nextRegistroId++,
+          categoria_id: input.categoria_id,
+          json_values: { ...input.json_values },
+          fecha_hora_creacion: ts,
+          fecha_hora_actualizacion: ts,
+        };
+
+        sincronizarAutoOpcionesMock(input.categoria_id, input.json_values);
+        mockRegistros = [nuevo, ...mockRegistros];
+        return { ...nuevo, json_values: { ...nuevo.json_values } };
+      }
+
+      case "actualizar_registro": {
+        const input = payload.input as ActualizarRegistroInput;
+        const idx = mockRegistros.findIndex((r) => r.id === input.id);
+        if (idx === -1) {
+          throw {
+            code: "NotFound",
+            message: `No existe el registro #${input.id}.`,
+          };
+        }
+
+        const actual = mockRegistros[idx]!;
+        const cat = mockCategorias.find((c) => c.id === actual.categoria_id);
+        const actualizado: Registro_Serialize = {
+          ...actual,
+          json_values: { ...input.json_values },
+          fecha_hora_actualizacion: cat?.registrar_fechas
+            ? ahoraIso()
+            : actual.fecha_hora_actualizacion,
+        };
+
+        sincronizarAutoOpcionesMock(actual.categoria_id, input.json_values);
+        mockRegistros[idx] = actualizado;
+        return { ...actualizado, json_values: { ...actualizado.json_values } };
+      }
+
+      case "eliminar_registro": {
+        const existe = mockRegistros.some((r) => r.id === payload.id);
+        if (!existe) {
+          throw {
+            code: "NotFound",
+            message: `El registro #${payload.id} no existe.`,
+          };
+        }
+        mockRegistros = mockRegistros.filter((r) => r.id !== payload.id);
+        return null;
+      }
+
+      case "eliminar_registros_lote": {
+        const input = payload.input as EliminarRegistrosLoteInput;
+        const idSet = new Set(input.ids);
+        const antes = mockRegistros.length;
+        mockRegistros = mockRegistros.filter((r) => !idSet.has(r.id));
+        return antes - mockRegistros.length;
+      }
 
       default:
         throw { code: "NotFound", message: `Comando no mockeado: ${cmd}` };

@@ -7,6 +7,7 @@ import App from "./App.vue";
 import "./style.css";
 import { ToastService } from "primevue";
 import { isTauri } from "@tauri-apps/api/core";
+import ConfirmationService from "primevue/confirmationservice";
 
 if (!isTauri() || import.meta.env.VITE_USE_MOCKS === "true") {
   const { setupTauriMocks } = await import("./mocks/tauri-mocks");
@@ -21,6 +22,7 @@ const router = createRouter({
 createApp(App)
   .use(router)
   .use(ToastService)
+  .use(ConfirmationService)
   .use(PrimeVue, {
     theme: {
       preset: Aura,

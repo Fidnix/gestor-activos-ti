@@ -16,4 +16,5 @@ import { Toast } from "primevue";
     </main>
   </div>
   <Toast />
+  <ConfirmDialog />
 </template>
