@@ -23,6 +23,14 @@ pub fn run() {
         commands::categoria::crear_categoria_con_formulario,
         commands::categoria::actualizar_categoria_con_formulario,
         commands::categoria::eliminar_categoria,
+        // Registros (unifica Participantes y Componentes)
+        commands::registro::obtener_registros,
+        commands::registro::crear_registro,
+        commands::registro::actualizar_registro,
+        commands::registro::eliminar_registro,
+        commands::registro::eliminar_registros_lote,
+        commands::registro::importar_registros_lote,
+        commands::registro::exportar_registros_csv,
     ]);
 
     #[cfg(debug_assertions)]
