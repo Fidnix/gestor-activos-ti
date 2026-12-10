@@ -2,18 +2,6 @@
 import { computed, ref, watch } from "vue";
 import { FilterMatchMode } from "primevue/api";
 import {
-  Copy,
-  Download,
-  FilterX,
-  Loader,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  Upload,
-} from "@lucide/vue";
-import {
   Button,
   Chip,
   Column,
@@ -55,6 +43,29 @@ import {
 } from "./registro.helpers";
 import { useRegistros } from "./useRegistros";
 import CampoCellEditor from "./components/CampoCellEditor.vue";
+
+// Añadir Link2 al import de @lucide/vue
+import {
+  Copy,
+  Download,
+  FilterX,
+  Link2,
+  Loader,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Upload,
+} from "@lucide/vue";
+
+// Añadir estos dos componentes
+import RegistroRelacionesExpansion from "@/features/relaciones/components/RegistroRelacionesExpansion.vue";
+import RegistroRelacionesDrawer from "@/features/relaciones/components/RegistroRelacionesDrawer.vue";
+
+// Estado para filas expandidas y Drawer
+const expandedRows = ref<Record<string, boolean>>({});
+const registroDrawer = ref<RegistroRow | null>(null);
 
 const props = defineProps<{
   categoria: Categoria;
@@ -187,6 +198,8 @@ watch(
     editingRows.value = [];
     filters.value = buildInitialFilters();
     cargarRegistros(id);
+    expandedRows.value = {};
+    registroDrawer.value = null;
   },
   { immediate: true },
 );
@@ -397,6 +410,15 @@ const menuModel = [
         confirmarEliminarFila(registroContextMenu.value);
     },
   },
+  {
+    label: "Gestionar relaciones",
+    lucideIcon: Link2,
+    command: () => {
+      if (registroContextMenu.value && registroContextMenu.value.id > 0) {
+        registroDrawer.value = registroContextMenu.value;
+      }
+    },
+  },
 ];
 
 function onRowContextMenu(event: DataTableRowContextMenuEvent) {
@@ -568,6 +590,7 @@ function dataTypeFor(
       v-model:filters="filters"
       v-model:selection="registrosSeleccionados"
       v-model:editing-rows="editingRows"
+      v-model:expanded-rows="expandedRows"
       v-model:context-menu-selection="registroContextMenu"
       :value="filas"
       :loading="cargandoLista"
@@ -590,6 +613,7 @@ function dataTypeFor(
       @row-edit-cancel="onRowEditCancel"
       @row-contextmenu="onRowContextMenu"
     >
+      <Column expander header-style="width: 3rem" :exportable="false" />
       <!-- Multiselect con checkboxes -->
       <Column
         selection-mode="multiple"
@@ -863,9 +887,33 @@ function dataTypeFor(
             >
               <template #icon><Trash2 size="1em" /></template>
             </Button>
+            <Button
+              v-if="data.id > 0"
+              severity="secondary"
+              text
+              rounded
+              size="small"
+              aria-label="Relaciones"
+              v-tooltip.top="'Relaciones'"
+              @click="registroDrawer = data"
+            >
+              <template #icon><Link2 size="1em" /></template>
+            </Button>
           </div>
         </template>
       </Column>
+
+      <template #expansion="{ data }">
+        <RegistroRelacionesExpansion
+          v-if="data.id > 0"
+          :registro-id="data.id"
+          :categoria="categoria"
+          @open-drawer="registroDrawer = data"
+        />
+        <p v-else class="py-2 text-center text-xs italic text-surface-500">
+          Guarda el registro primero para poder vincular relaciones.
+        </p>
+      </template>
 
       <template #loading>
         <div class="flex flex-col items-center gap-2">
@@ -904,5 +952,12 @@ function dataTypeFor(
         />
       </template>
     </Dialog>
+
+    <RegistroRelacionesDrawer
+      :registro="registroDrawer"
+      :categoria="categoria"
+      :campos="camposOrdenados"
+      @close="registroDrawer = null"
+    />
   </div>
 </template>

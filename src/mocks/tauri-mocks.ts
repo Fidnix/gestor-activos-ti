@@ -12,7 +12,18 @@ import type {
   FiltrarHistorialInput_Deserialize,
   HistorialPaginadoOutput_Serialize,
   HistorialRelacionItem_Serialize,
+  ActualizarFormatoInput_Deserialize,
+  CrearFormatoInput_Deserialize,
+  FormatoExportacion_Serialize,
+  GenerarDocumentoInput,
+  GenerarDocumentoOutput,
+  InspeccionSqlOutput,
+  ActualizarTipoRelacionInput,
+  CrearTipoRelacionInput,
   TipoRelacion,
+  CrearRelacionInput,
+  FiltrarRelacionesInput_Deserialize,
+  Relacion,
 } from "@/bindings";
 
 const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms));
@@ -418,9 +429,31 @@ let mockRegistros: Registro_Serialize[] = [
     fecha_hora_creacion: "2025-09-18T12:10",
     fecha_hora_actualizacion: "2026-01-22T17:40",
   },
+  {
+    id: 301,
+    categoria_id: 3,
+    json_values: { Nombres: "Carlos Mendoza", Área: "Tecnología" },
+    fecha_hora_creacion: "2025-05-10T09:00",
+    fecha_hora_actualizacion: "2025-05-10T09:00",
+  },
+  {
+    id: 302,
+    categoria_id: 3,
+    json_values: { Nombres: "Ana Torres", Área: "Finanzas" },
+    fecha_hora_creacion: "2025-06-18T10:30",
+    fecha_hora_actualizacion: "2025-06-18T10:30",
+  },
+  {
+    id: 305,
+    categoria_id: 3,
+    json_values: { Nombres: "Luis Paredes", Área: "Operaciones" },
+    fecha_hora_creacion: "2025-08-01T08:45",
+    fecha_hora_actualizacion: "2025-08-01T08:45",
+  },
 ];
 
-const mockTiposRelacion: TipoRelacion[] = [
+let nextTipoRelacionId = 5;
+let mockTiposRelacion: TipoRelacion[] = [
   {
     id: 1,
     nombre: "Asignado a",
@@ -535,6 +568,139 @@ const mockHistorialRelaciones: HistorialRelacionItem_Serialize[] = [
     destino_id: null,
     fecha_hora_inicio: "2025-11-10T08:00",
     fecha_hora_fin: "2025-11-25T17:00",
+  },
+];
+
+let nextFormatoId = 5;
+
+let mockFormatos: FormatoExportacion_Serialize[] = [
+  {
+    id: 1,
+    nombre: "Acta de entrega de equipo",
+    tipo_formato: "docx",
+    nombre_formato: "acta_entrega_{codigo_patrimonial}_@YYYY-@MM",
+    ruta_archivo: "/AppData/formatos/1733500100_acta_entrega_base.docx",
+    consulta_sql:
+      "SELECT v_laptops.codigo_patrimonial, v_laptops.marca, v_trabajadores.nombres AS responsable\n" +
+      "FROM v_laptops\n" +
+      "JOIN Relaciones r_1 ON r_1.origen_id = v_laptops.id AND r_1.tipo_relacion_id = 1\n" +
+      "JOIN v_trabajadores ON v_trabajadores.id = r_1.destino_id\n" +
+      "WHERE v_laptops.id = $laptop_id AND v_trabajadores.id = $trabajador_id",
+    mapeo_parametros: [
+      { tipo_input: "Select", token: "$laptop_id", categoria_id: 1 },
+      { tipo_input: "Select", token: "$trabajador_id", categoria_id: 3 },
+      { tipo_input: "Date", token: "$fecha_entrega", default_now: true },
+    ],
+    mapeo_etiquetas: [
+      { token: "codigo_patrimonial", tag: "{codigo}", es_lista: false },
+      { token: "marca", tag: "{marca}", es_lista: false },
+      { token: "responsable", tag: "{responsable}", es_lista: false },
+    ],
+    generar_multiples_archivos: false,
+  },
+  {
+    id: 2,
+    nombre: "Inventario consolidado de laptops",
+    tipo_formato: "xlsx",
+    nombre_formato: "inventario_laptops_@YYYY-@MM-@DD",
+    ruta_archivo: "/AppData/formatos/1733500200_inventario_base.xlsx",
+    consulta_sql:
+      "SELECT id, codigo_patrimonial, marca, ram, precio\n" +
+      "FROM v_laptops\n" +
+      "WHERE marca LIKE $marca_filtro",
+    mapeo_parametros: [
+      { tipo_input: "Text", token: "$marca_filtro", default_value: "%" },
+    ],
+    mapeo_etiquetas: [
+      { token: "codigo_patrimonial", tag: "{codigo}", es_lista: true },
+      { token: "marca", tag: "{marca}", es_lista: true },
+      { token: "ram", tag: "{ram}", es_lista: true },
+      { token: "precio", tag: "{precio}", es_lista: true },
+    ],
+    generar_multiples_archivos: false,
+  },
+  {
+    id: 3,
+    nombre: "Exportación rápida CSV de activos",
+    tipo_formato: "csv",
+    nombre_formato: "export_laptops_@YYYY@MM@DD",
+    ruta_archivo: null,
+    consulta_sql:
+      "SELECT id, codigo_patrimonial, marca, operativo FROM v_laptops",
+    mapeo_parametros: [],
+    mapeo_etiquetas: [
+      {
+        token: "codigo_patrimonial",
+        tag: "Código Patrimonial",
+        es_lista: false,
+      },
+      { token: "marca", tag: "Marca", es_lista: false },
+    ],
+    generar_multiples_archivos: false,
+  },
+  {
+    id: 4,
+    nombre: "Ficha técnica JSON por equipo",
+    tipo_formato: "json",
+    nombre_formato: "ficha_{codigo_patrimonial}",
+    ruta_archivo: null,
+    consulta_sql:
+      "SELECT id, codigo_patrimonial, marca, ram, precio FROM v_laptops",
+    mapeo_parametros: [],
+    mapeo_etiquetas: [
+      { token: "codigo_patrimonial", tag: "codigo", es_lista: false },
+      { token: "marca", tag: "marca", es_lista: false },
+      { token: "ram", tag: "ram_gb", es_lista: false },
+    ],
+    generar_multiples_archivos: true,
+  },
+];
+
+function inspeccionarSqlMock(sql: string): InspeccionSqlOutput {
+  const parametros_detectados = Array.from(
+    new Set(sql.match(/\$[a-zA-Z0-9_]+/g) ?? []),
+  );
+
+  const selectMatch = /select\s+([\s\S]+?)\s+from\b/i.exec(sql);
+  let columnas: string[] = [];
+
+  if (selectMatch?.[1]) {
+    const rawCols = selectMatch[1].trim();
+    if (rawCols === "*") {
+      columnas = ["id", "codigo_patrimonial", "marca", "ram", "precio"];
+    } else {
+      columnas = rawCols
+        .split(",")
+        .map((part) => {
+          const clean = part.trim();
+          const asMatch = /\bas\s+["`]?([a-zA-Z0-9_]+)["`]?$/i.exec(clean);
+          if (asMatch?.[1]) return asMatch[1];
+          const dotParts = clean.split(".");
+          return (dotParts[dotParts.length - 1] ?? clean).replace(/["`]/g, "");
+        })
+        .filter(Boolean);
+    }
+  }
+
+  return { columnas, parametros_detectados };
+}
+
+let nextRelacionId = 4;
+
+let mockRelaciones: Relacion[] = [
+  {
+    id: 1,
+    tipo_relacion_id: 1, // Laptops -> Trabajadores (Asignado a)
+    origen_id: 1,
+    destino_id: 305,
+    fecha_hora_creacion: "2026-11-28T09:15",
+  },
+  {
+    id: 2,
+    tipo_relacion_id: 1,
+    origen_id: 2,
+    destino_id: 301,
+    fecha_hora_creacion: "2026-08-12T08:40",
   },
 ];
 
@@ -744,6 +910,234 @@ export function setupTauriMocks() {
           next_cursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
         };
         return salida;
+      }
+
+      // --- Diálogos nativos (para elegir plantilla y carpeta destino) ---
+      case "plugin:dialog|open": {
+        const opts = (payload.options ?? {}) as {
+          directory?: boolean;
+          filters?: { extensions?: string[] }[];
+        };
+        if (opts.directory) {
+          return "/home/usuario/Documentos/Exportaciones";
+        }
+        const ext = opts.filters?.[0]?.extensions?.[0] ?? "docx";
+        return `/home/usuario/Plantillas/plantilla_${Date.now()}.${ext}`;
+      }
+
+      // --- Formatos de Exportación ---
+      case "obtener_formatos":
+        return mockFormatos.map((f) => ({ ...f }));
+
+      case "obtener_formato_por_id": {
+        const fmt = mockFormatos.find((f) => f.id === payload.id);
+        if (!fmt) {
+          throw {
+            code: "NotFound",
+            message: `No existe el formato #${payload.id}.`,
+          };
+        }
+        return { ...fmt };
+      }
+
+      case "crear_formato_exportacion": {
+        const input = payload.input as CrearFormatoInput_Deserialize;
+        const nuevoId = nextFormatoId++;
+        const nuevo: FormatoExportacion_Serialize = {
+          id: nuevoId,
+          nombre: input.nombre,
+          tipo_formato: input.tipo_formato,
+          nombre_formato: input.nombre_formato,
+          ruta_archivo: input.ruta_archivo ?? null,
+          consulta_sql: input.consulta_sql,
+          mapeo_parametros: input.mapeo_parametros.map((p) =>
+            p.tipo_input === "Text"
+              ? { ...p, default_value: p.default_value ?? null }
+              : { ...p },
+          ),
+          mapeo_etiquetas: input.mapeo_etiquetas.map((e) => ({
+            token: e.token,
+            tag: e.tag,
+            es_lista: Boolean(e.es_lista),
+          })),
+          generar_multiples_archivos: input.generar_multiples_archivos,
+        };
+        mockFormatos = [nuevo, ...mockFormatos];
+        return nuevoId;
+      }
+
+      case "actualizar_formato_exportacion": {
+        const input = payload.input as ActualizarFormatoInput_Deserialize;
+        const idx = mockFormatos.findIndex((f) => f.id === input.id);
+        if (idx === -1) {
+          throw {
+            code: "NotFound",
+            message: `No existe el formato #${input.id}.`,
+          };
+        }
+
+        mockFormatos[idx] = {
+          id: input.id,
+          nombre: input.nombre,
+          tipo_formato: input.tipo_formato,
+          nombre_formato: input.nombre_formato,
+          ruta_archivo: input.ruta_archivo ?? null,
+          consulta_sql: input.consulta_sql,
+          mapeo_parametros: input.mapeo_parametros.map((p) =>
+            p.tipo_input === "Text"
+              ? { ...p, default_value: p.default_value ?? null }
+              : { ...p },
+          ),
+          mapeo_etiquetas: input.mapeo_etiquetas.map((e) => ({
+            token: e.token,
+            tag: e.tag,
+            es_lista: Boolean(e.es_lista),
+          })),
+          generar_multiples_archivos: input.generar_multiples_archivos,
+        };
+        return null;
+      }
+
+      case "eliminar_formato_exportacion": {
+        const existe = mockFormatos.some((f) => f.id === payload.id);
+        if (!existe) {
+          throw {
+            code: "NotFound",
+            message: `El formato #${payload.id} no existe.`,
+          };
+        }
+        mockFormatos = mockFormatos.filter((f) => f.id !== payload.id);
+        return null;
+      }
+
+      case "inspeccionar_sql":
+        return inspeccionarSqlMock(String(payload.consultaSql ?? ""));
+
+      case "generar_documento": {
+        const input = payload.input as GenerarDocumentoInput;
+        const fmt = mockFormatos.find((f) => f.id === input.formato_id);
+        if (!fmt) {
+          throw {
+            code: "NotFound",
+            message: `No existe el formato #${input.formato_id}.`,
+          };
+        }
+
+        const baseDir = input.ruta_destino.replace(/[\\/]+$/, "");
+        const slug = fmt.nombre
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_|_$/g, "");
+
+        const archivos_generados = fmt.generar_multiples_archivos
+          ? [
+              `${baseDir}/${slug}_TI-LAP-001.${fmt.tipo_formato}`,
+              `${baseDir}/${slug}_TI-LAP-002.${fmt.tipo_formato}`,
+            ]
+          : [
+              `${baseDir}/${slug}_${new Date().toISOString().slice(0, 10)}.${fmt.tipo_formato}`,
+            ];
+
+        const salida: GenerarDocumentoOutput = { archivos_generados };
+        return salida;
+      }
+      case "crear_tipo_relacion": {
+        const input = payload.input as CrearTipoRelacionInput;
+        const nuevoId = nextTipoRelacionId++;
+        const nuevo: TipoRelacion = {
+          id: nuevoId,
+          nombre: input.nombre.trim(),
+          categoria_origen_id: input.categoria_origen_id,
+          categoria_destino_id: input.categoria_destino_id,
+          cardinalidad: input.cardinalidad,
+          guardar_historial: input.guardar_historial,
+        };
+        mockTiposRelacion = [nuevo, ...mockTiposRelacion];
+        return nuevoId;
+      }
+
+      case "actualizar_tipo_relacion": {
+        const input = payload.input as ActualizarTipoRelacionInput;
+        const idx = mockTiposRelacion.findIndex((t) => t.id === input.id);
+        if (idx === -1) {
+          throw {
+            code: "NotFound",
+            message: `No existe el tipo de relación #${input.id}.`,
+          };
+        }
+
+        const actual = mockTiposRelacion[idx]!;
+        mockTiposRelacion[idx] = {
+          ...actual,
+          nombre: input.nombre.trim(),
+          cardinalidad: input.cardinalidad,
+          guardar_historial: input.guardar_historial,
+        };
+        return null;
+      }
+
+      case "eliminar_tipo_relacion": {
+        const existe = mockTiposRelacion.some((t) => t.id === payload.id);
+        if (!existe) {
+          throw {
+            code: "NotFound",
+            message: `El tipo de relación #${payload.id} no existe.`,
+          };
+        }
+
+        mockTiposRelacion = mockTiposRelacion.filter(
+          (t) => t.id !== payload.id,
+        );
+        return null;
+      }
+      case "obtener_relaciones": {
+        const input = payload.input as FiltrarRelacionesInput_Deserialize;
+        return mockRelaciones.filter((r) => {
+          if (
+            input.registro_id != null &&
+            r.origen_id !== input.registro_id &&
+            r.destino_id !== input.registro_id
+          ) {
+            return false;
+          }
+          if (
+            input.tipo_relacion_id != null &&
+            r.tipo_relacion_id !== input.tipo_relacion_id
+          ) {
+            return false;
+          }
+          return true;
+        });
+      }
+
+      case "crear_relacion": {
+        const input = payload.input as CrearRelacionInput;
+        const duplicada = mockRelaciones.some(
+          (r) =>
+            r.tipo_relacion_id === input.tipo_relacion_id &&
+            r.origen_id === input.origen_id &&
+            r.destino_id === input.destino_id,
+        );
+        if (duplicada) {
+          throw {
+            code: "Validation",
+            message: "Esta relación ya existe.",
+          };
+        }
+        const creada: Relacion = {
+          id: nextRelacionId++,
+          tipo_relacion_id: input.tipo_relacion_id,
+          origen_id: input.origen_id,
+          destino_id: input.destino_id,
+          fecha_hora_creacion: ahoraIso(),
+        };
+        mockRelaciones = [creada, ...mockRelaciones];
+        return { ...creada };
+      }
+
+      case "eliminar_relacion": {
+        mockRelaciones = mockRelaciones.filter((r) => r.id !== payload.id);
+        return null;
       }
 
       default:

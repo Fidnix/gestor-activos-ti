@@ -115,6 +115,34 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/relaciones/': RouteRecordInfo<
+      '/relaciones/',
+      '/relaciones',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/relaciones/[id]/editar': RouteRecordInfo<
+      '/relaciones/[id]/editar',
+      '/relaciones/:id/editar',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/relaciones/[id]/ver': RouteRecordInfo<
+      '/relaciones/[id]/ver',
+      '/relaciones/:id/ver',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/relaciones/crear': RouteRecordInfo<
+      '/relaciones/crear',
+      '/relaciones/crear',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
   }
 
   /**
@@ -219,6 +247,38 @@ declare module 'vue-router/auto-routes' {
     'src/pages/historial/index.vue': {
       routes:
         | '/historial/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/relaciones/index.vue': {
+      routes:
+        | '/relaciones/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/relaciones/[id]/editar.vue': {
+      routes:
+        | '/relaciones/[id]/editar'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/relaciones/[id]/ver.vue': {
+      routes:
+        | '/relaciones/[id]/ver'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/relaciones/crear.vue': {
+      routes:
+        | '/relaciones/crear'
       views:
         | never
       pathParamNames:
